@@ -1,0 +1,1687 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ТРЕНАЖЁР ПО ВЫЧИСЛЕНИЯМ ДРОБЕЙ</title>
+
+  <style>
+    :root{
+      --bg0:#060913;
+      --bg1:#0a1024;
+      --border: 1px solid rgba(255,255,255,.10);
+      --shadow: 0 18px 55px rgba(0,0,0,.55);
+
+      --ink:#eef4ff;
+      --muted:rgba(238,244,255,.72);
+
+      --a:#5eead4;
+      --b:#60a5fa;
+      --ok:#22c55e;
+      --bad:#ef4444;
+      --warn:#f59e0b;
+
+      /* golden ratio-ish typography */
+      --fs0: 16px;
+      --fs1: 26px;
+      --fs2: 42px;
+      --fsS: 10px;
+
+      --r:18px;
+
+      --cell: clamp(48px, 6.6vw, 66px);
+      --gap:  clamp(12px, 1.8vw, 16px);
+
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      --ui: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-family: var(--ui);
+      color: var(--ink);
+      background:
+        radial-gradient(1100px 700px at 18% 18%, rgba(96,165,250,.22), transparent 60%),
+        radial-gradient(1100px 700px at 90% 22%, rgba(94,234,212,.16), transparent 60%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      padding: 18px 14px;
+    }
+
+    .app{
+      width: min(1400px, 98vw);
+      display:flex;
+      flex-direction:column;
+      gap: 14px;
+    }
+
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding: 10px 12px;
+    }
+
+    .title{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      min-width:0;
+    }
+    .badge{
+      width:54px;height:54px;border-radius:18px;
+      background: conic-gradient(from 220deg, rgba(94,234,212,.95), rgba(96,165,250,.95), rgba(245,158,11,.85), rgba(94,234,212,.95));
+      box-shadow: 0 14px 34px rgba(0,0,0,.38);
+      position:relative; overflow:hidden; flex:0 0 auto;
+    }
+    .badge:after{
+      content:"";
+      position:absolute; inset: 12px;
+      border-radius: 14px;
+      background: rgba(10,16,36,.45);
+      backdrop-filter: blur(7px);
+      border: 1px solid rgba(255,255,255,.10);
+    }
+    h1{
+      margin:0;
+      font-size: var(--fs2);
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow:hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kbdHint{
+      user-select:none;
+      background: rgba(255,255,255,.06);
+      border: var(--border);
+      border-radius: 999px;
+      padding: 10px 12px;
+      font-size: var(--fsS);
+      color: var(--muted);
+      box-shadow: 0 12px 28px rgba(0,0,0,.35);
+      white-space:nowrap;
+    }
+    @media (max-width: 980px){ .kbdHint{ display:none; } }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 380px;
+      gap: 14px;
+      align-items:start;
+    }
+    @media (max-width: 980px){ .grid{ grid-template-columns: 1fr; } }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border: var(--border);
+      border-radius: var(--r);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .topBar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .ops{
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items:center;
+    }
+    .pill{
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(10,16,36,.55);
+      color: var(--ink);
+      padding: 12px 14px;
+      border-radius: 999px;
+      cursor:pointer;
+      font-weight: 950;
+      letter-spacing: .6px;
+      user-select:none;
+      transition: transform .05s ease, background .2s ease, border-color .2s ease;
+      font-size: var(--fs0);
+    }
+    .pill:hover{ transform: translateY(-1px); }
+    .pill[aria-selected="true"]{
+      background: rgba(94,234,212,.10);
+      border-color: rgba(94,234,212,.45);
+      box-shadow: 0 12px 26px rgba(94,234,212,.10);
+    }
+
+    .btns{
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items:center;
+      justify-content:flex-end;
+    }
+    .btn{
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(10,16,36,.55);
+      color: var(--ink);
+      padding: 12px 14px;
+      border-radius: 16px;
+      font-weight: 950;
+      letter-spacing: .6px;
+      cursor:pointer;
+      user-select:none;
+      transition: transform .05s ease, filter .2s ease, border-color .2s ease;
+      font-size: var(--fs0);
+    }
+    .btn:hover{ transform: translateY(-1px); filter: brightness(1.06); }
+    .btn.g{ border-color: rgba(34,197,94,.40); background: rgba(34,197,94,.12); }
+    .btn.w{ border-color: rgba(245,158,11,.40); background: rgba(245,158,11,.14); }
+    .btn.a{ border-color: rgba(94,234,212,.40); background: rgba(94,234,212,.12); }
+    .btn.b{ border-color: rgba(96,165,250,.40); background: rgba(96,165,250,.12); }
+
+    .sheet{
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(8,12,26,.58);
+      padding: 14px;
+      overflow-x:auto;
+    }
+    .work{
+      width: max-content;
+      margin: 0 auto;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      padding: 16px;
+      box-shadow: 0 14px 34px rgba(0,0,0,.28);
+    }
+
+    .colRow{
+      display:grid;
+      grid-template-columns: var(--cell) auto;
+      align-items:center;
+      gap: 12px;
+      margin: 10px 0;
+      font-family: var(--mono);
+      font-size: var(--fs1);
+      font-weight: 1000;
+    }
+
+    .op{
+      width: var(--cell);
+      height: var(--cell);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      color: rgba(238,244,255,.92);
+      user-select:none;
+      font-family: var(--ui);
+      font-weight: 1000;
+      font-size: var(--fs1);
+    }
+    .opSpacer{ width: var(--cell); height: var(--cell); background: transparent; border:0; }
+
+    .digitsLine{ display:flex; align-items:flex-end; gap: 0; }
+
+    /* wrap for underline */
+    .digitsWrap{
+      position: relative;
+      display: inline-block;
+      padding-bottom: 18px;
+      border-radius: 16px;
+    }
+    .digitsWrap.termHover{
+      outline: 3px solid rgba(94,234,212,.18);
+      outline-offset: 4px;
+      box-shadow: 0 0 0 6px rgba(94,234,212,.10);
+    }
+
+    .termUnderline{
+      position:absolute;
+      bottom: 4px;
+      height: 18px;
+      border: 0;
+      background: transparent;
+      cursor: default;          /* hover-only, без клика */
+      border-bottom: 3px solid rgba(94,234,212,.85);
+      border-radius: 999px;
+    }
+    .termUnderline:hover{
+      border-bottom-color: rgba(94,234,212,1);
+      filter: brightness(1.08);
+    }
+
+    .cellStatic{
+      width: var(--cell);
+      height: var(--cell);
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color: rgba(238,244,255,.95);
+      user-select:none;
+    }
+    .ghostCell{
+      width: var(--cell);
+      height: var(--cell);
+      border-radius: 16px;
+      border: 0;
+      background: transparent;
+    }
+
+    .slot{
+      width: var(--cell);
+      height: var(--cell);
+      border-radius: 16px;
+      border: 2px solid rgba(96,165,250,.22);
+      background: rgba(255,255,255,.03);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color: rgba(238,244,255,.98);
+      user-select:none;
+      transition: transform .05s ease, box-shadow .2s ease, border-color .2s ease;
+    }
+    .slot.disabled{ border:0; background: transparent; pointer-events:none; }
+    .slot.active{
+      border-color: rgba(94,234,212,.70);
+      box-shadow: 0 0 0 5px rgba(94,234,212,.16);
+      transform: translateY(-1px);
+    }
+    .slot.ok{
+      border-color: rgba(34,197,94,.72);
+      box-shadow: 0 0 0 5px rgba(34,197,94,.16);
+    }
+    .slot.no{
+      border-color: rgba(239,68,68,.72);
+      box-shadow: 0 0 0 5px rgba(239,68,68,.16);
+    }
+
+    .gapStatic{ width: var(--gap); height: var(--cell); position: relative; }
+    .gapStatic.comma:after{
+      content:",";
+      position:absolute;
+      left: 50%;
+      bottom: 6px;
+      transform: translateX(-50%);
+      font-family: var(--mono);
+      font-size: 24px;
+      font-weight: 1000;
+      color: rgba(245,158,11,.98);
+      text-shadow: 0 14px 30px rgba(245,158,11,.25);
+    }
+
+    .gapBtn{
+      width: var(--gap);
+      height: var(--cell);
+      border: 0;
+      background: transparent;
+      cursor:pointer;
+      position: relative;
+      user-select:none;
+      border-radius: 12px;
+    }
+    .gapBtn:hover{ background: rgba(245,158,11,.10); }
+    .gapBtn.selected{ background: rgba(245,158,11,.16); }
+    .gapBtn.selected:after{
+      content:",";
+      position:absolute;
+      left: 50%;
+      bottom: 6px;
+      transform: translateX(-50%);
+      font-family: var(--mono);
+      font-size: 24px;
+      font-weight: 1000;
+      color: rgba(245,158,11,.98);
+      text-shadow: 0 14px 30px rgba(245,158,11,.25);
+      pointer-events:none;
+    }
+
+    .line{
+      height: 0;
+      border-top: 4px solid rgba(255,255,255,.22);
+      border-radius: 999px;
+      margin: 12px 0;
+    }
+
+    .bottomBar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .palette{
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items:center;
+    }
+    .chip{
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.05);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-family: var(--mono);
+      font-size: var(--fs1);
+      font-weight: 1000;
+      cursor: grab;
+      user-select:none;
+      box-shadow: 0 12px 30px rgba(0,0,0,.22);
+    }
+    .chip:active{ cursor: grabbing; transform: translateY(1px); }
+
+    .status{
+      flex: 1 1 320px;
+      min-width: 240px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      padding: 12px 14px;
+      font-size: var(--fs0);
+      color: var(--muted);
+      line-height: 1.35;
+      font-weight: 900;
+      letter-spacing:.2px;
+      text-transform: uppercase;
+    }
+    .status.ok{ border-color: rgba(34,197,94,.35); background: rgba(34,197,94,.10); color: rgba(238,244,255,.95); }
+    .status.bad{ border-color: rgba(239,68,68,.35); background: rgba(239,68,68,.10); color: rgba(238,244,255,.95); }
+
+    .sideBox{
+      background: rgba(255,255,255,.04);
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 16px;
+      padding: 14px;
+      color: var(--muted);
+      font-size: var(--fs0);
+      line-height:1.35;
+      font-weight: 850;
+      letter-spacing:.2px;
+      min-height: 140px;
+      text-transform: uppercase;
+    }
+
+    /* hover-terms: без клика */
+    .term{
+      color: rgba(238,244,255,.95);
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+      cursor: default;          /* hover-only */
+      font-weight: 1000;
+      padding: 0;
+    }
+    .term:hover{
+      color: rgba(94,234,212,.95);
+      text-decoration-color: rgba(94,234,212,.95);
+    }
+
+    /* ===== TOOLTIP (ALWAYS ON TOP) ===== */
+    #tip{
+      position: fixed;
+      z-index: 999999;          /* поверх всего */
+      width: min(420px, 92vw);
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(7,10,20,.94);
+      box-shadow: 0 24px 70px rgba(0,0,0,.70);
+      padding: 12px 12px 10px;
+      color: rgba(238,244,255,.95);
+      backdrop-filter: blur(12px);
+      display:none;
+      pointer-events:none;       /* не мешает кликам */
+    }
+    #tip .tTitle{
+      font-weight: 1000;
+      letter-spacing:.6px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      color: rgba(94,234,212,.95);
+      font-size: var(--fs0);
+    }
+    #tip .tText{
+      font-size: var(--fs0);
+      line-height: 1.4;
+      color: rgba(238,244,255,.88);
+      font-weight: 850;
+    }
+
+    /* ===== CUSTOM MODALS (NOT <dialog>) ===== */
+    .overlay{
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.55);
+      backdrop-filter: blur(8px);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index: 500000;          /* ниже tooltip, выше всего остального */
+      padding: 16px;
+    }
+    .overlay.show{ display:flex; }
+
+    .modal{
+      width: min(980px, 96vw);
+      max-height: 86vh;
+      overflow:auto;
+      background: rgba(7,10,20,.96);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 18px;
+      box-shadow: 0 30px 90px rgba(0,0,0,.70);
+      padding: 14px;
+      color: var(--ink);
+      display:none;
+    }
+    .modal.show{ display:block; }
+
+    .mHead{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,.10);
+    }
+    .mHead h3{
+      margin:0;
+      font-size: var(--fs1);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .mBtns{ display:flex; gap: 10px; flex-wrap:wrap; }
+    .mBtn{
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color: var(--ink);
+      padding: 10px 12px;
+      border-radius: 14px;
+      font-weight: 950;
+      cursor:pointer;
+      letter-spacing: .6px;
+      font-size: var(--fs0);
+      text-transform: uppercase;
+    }
+    .mBody{ padding-top: 12px; color: rgba(238,244,255,.88); font-size: var(--fs0); line-height: 1.45; font-weight: 850; text-transform: uppercase; }
+    .mGrid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    @media (max-width: 860px){ .mGrid{ grid-template-columns: 1fr; } }
+    .mCard{
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .mCard h4{
+      margin:0 0 10px;
+      font-size: var(--fs0);
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: rgba(238,244,255,.95);
+      font-weight: 1000;
+    }
+    .mList{ margin:0; padding-left: 18px; }
+    .mList li{ margin: 8px 0; }
+
+    /* dictation */
+    .dict{ display:flex; flex-direction:column; gap: 10px; margin-top: 10px; }
+    .dItem{
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display:grid;
+      grid-template-columns: 1fr 260px;
+      gap: 12px;
+      align-items:center;
+    }
+    @media(max-width:640px){ .dItem{ grid-template-columns: 1fr; } }
+    .expr{
+      font-family: var(--mono);
+      font-size: var(--fs1);
+      font-weight: 1000;
+      color: rgba(238,244,255,.95);
+      text-transform: none;
+    }
+    .ans{
+      width:100%;
+      padding: 12px 14px;
+      border-radius: 16px;
+      border: 2px solid rgba(96,165,250,.22);
+      background: rgba(0,0,0,.18);
+      color: rgba(238,244,255,.95);
+      outline:none;
+      font-weight: 1000;
+      font-size: var(--fs0);
+      letter-spacing:.3px;
+      text-transform: uppercase;
+    }
+    .ans:focus{
+      border-color: rgba(94,234,212,.65);
+      box-shadow: 0 0 0 5px rgba(94,234,212,.16);
+    }
+    .mark{
+      margin-top: 10px;
+      font-size: var(--fsS);
+      font-weight: 1000;
+      display:inline-block;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+      color: rgba(238,244,255,.86);
+      background: rgba(255,255,255,.04);
+      letter-spacing:.6px;
+      text-transform: uppercase;
+    }
+    .mark.ok{ border-color: rgba(34,197,94,.35); background: rgba(34,197,94,.12); }
+    .mark.no{ border-color: rgba(239,68,68,.35); background: rgba(239,68,68,.10); }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header>
+      <div class="title">
+        <div class="badge" aria-hidden="true"></div>
+        <h1>ТРЕНАЖЁР ПО ВЫЧИСЛЕНИЯМ ДРОБЕЙ</h1>
+      </div>
+      <div class="kbdHint">0–9 · ← → · ↑ ↓ · Backspace</div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <div class="topBar">
+          <div class="ops" role="tablist" aria-label="Операции">
+            <button class="pill opTab" role="tab" aria-selected="true"  data-mode="add">+ СЛОЖЕНИЕ</button>
+            <button class="pill opTab" role="tab" aria-selected="false" data-mode="sub">− ВЫЧИТАНИЕ</button>
+            <button class="pill opTab" role="tab" aria-selected="false" data-mode="mulN">× УМНОЖЕНИЕ НА НАТУРАЛЬНОЕ ЧИСЛО</button>
+            <button class="pill opTab" role="tab" aria-selected="false" data-mode="mulD">× УМНОЖЕНИЕ НА ДЕСЯТИЧНУЮ ДРОБЬ</button>
+          </div>
+
+          <div class="btns">
+            <button class="btn b" id="newBtn">НОВЫЙ</button>
+            <button class="btn g" id="checkBtn">ПРОВЕРИТЬ</button>
+            <button class="btn w" id="answerBtn">ОТВЕТ</button>
+            <button class="btn a" id="rulesBtn">ПРАВИЛА</button>
+            <button class="btn" id="dictBtn">ДИКТАНТ (5)</button>
+            <button class="btn" id="clearBtn">ОЧИСТИТЬ</button>
+          </div>
+        </div>
+
+        <div class="sheet">
+          <div class="work" id="workArea"></div>
+        </div>
+
+        <div class="bottomBar">
+          <div class="palette" id="palette"></div>
+          <div class="status" id="status">ЗАПОЛНИ · ПОСТАВЬ ЗАПЯТУЮ</div>
+        </div>
+      </section>
+
+      <aside class="card sideBox" id="miniBox"></aside>
+    </div>
+  </div>
+
+  <!-- TOOLTIP (hover-only, always on top) -->
+  <div id="tip" aria-hidden="true">
+    <div class="tTitle" id="tipTitle"></div>
+    <div class="tText" id="tipText"></div>
+  </div>
+
+  <!-- CUSTOM MODALS -->
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="modal" id="rulesModal" role="dialog" aria-modal="true" aria-label="Правила">
+      <div class="mHead">
+        <h3 id="rulesTitle">ПРАВИЛА</h3>
+        <div class="mBtns">
+          <button class="mBtn" id="copyRules">КОПИРОВАТЬ</button>
+          <button class="mBtn" id="closeRules">ЗАКРЫТЬ</button>
+        </div>
+      </div>
+      <div class="mBody" id="rulesBody"></div>
+    </div>
+
+    <div class="modal" id="dictModal" role="dialog" aria-modal="true" aria-label="Диктант">
+      <div class="mHead">
+        <h3>ДИКТАНТ (5)</h3>
+        <div class="mBtns">
+          <button class="mBtn" id="dictNewBtn">НОВЫЙ</button>
+          <button class="mBtn" id="dictCheckBtn">ПРОВЕРИТЬ</button>
+          <button class="mBtn" id="closeDict">ЗАКРЫТЬ</button>
+        </div>
+      </div>
+      <div class="mBody">
+        <div id="dictStatus" class="status" style="margin:0 0 12px 0;">ВПИШИ ОТВЕТЫ · ПРОВЕРЬ</div>
+        <div class="dict" id="dictArea"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ===== glossary ===== */
+    const GLOSSARY = {
+      "множитель": "МНОЖИТЕЛЬ — ЭТО ЧИСЛО, КОТОРОЕ УМНОЖАЮТ (ОДИН ИЗ КОМПОНЕНТОВ УМНОЖЕНИЯ).",
+      "первый множитель": "ПЕРВЫЙ МНОЖИТЕЛЬ — ЧИСЛО, КОТОРОЕ УМНОЖАЮТ НА ВТОРОЙ МНОЖИТЕЛЬ.",
+      "второй множитель": "ВТОРОЙ МНОЖИТЕЛЬ — ЧИСЛО, НА КОТОРОЕ УМНОЖАЮТ ПЕРВЫЙ МНОЖИТЕЛЬ.",
+      "произведение": "ПРОИЗВЕДЕНИЕ — РЕЗУЛЬТАТ УМНОЖЕНИЯ.",
+      "частичное произведение": "ЧАСТИЧНОЕ ПРОИЗВЕДЕНИЕ — РЕЗУЛЬТАТ УМНОЖЕНИЯ НА ОДИН РАЗРЯД ВТОРОГО МНОЖИТЕЛЯ.",
+      "лесенка": "«ЛЕСЕНКА» — В УМНОЖЕНИИ КАЖДАЯ СЛЕДУЮЩАЯ СТРОКА СДВИГАЕТСЯ НА 1 РАЗРЯД.",
+      "слагаемое": "СЛАГАЕМОЕ — ЧИСЛО, КОТОРОЕ СКЛАДЫВАЮТ.",
+      "первое слагаемое": "ПЕРВОЕ СЛАГАЕМОЕ — ПЕРВОЕ ЧИСЛО В СУММЕ.",
+      "второе слагаемое": "ВТОРОЕ СЛАГАЕМОЕ — ВТОРОЕ ЧИСЛО В СУММЕ.",
+      "уменьшаемое": "УМЕНЬШАЕМОЕ — ЧИСЛО, ИЗ КОТОРОГО ВЫЧИТАЮТ.",
+      "вычитаемое": "ВЫЧИТАЕМОЕ — ЧИСЛО, КОТОРОЕ ВЫЧИТАЮТ ИЗ УМЕНЬШАЕМОГО.",
+      "разряд": "РАЗРЯД — МЕСТО ЦИФРЫ В ЧИСЛЕ (ЕДИНИЦЫ, ДЕСЯТКИ, СОТЫЕ...).",
+      "перенос": "ПЕРЕНОС — КОГДА ИЗ ПРАВОГО РАЗРЯДА ПЕРЕНОСЯТ 1 В ЛЕВЫЙ.",
+      "запятая": "ЗАПЯТАЯ ОТДЕЛЯЕТ ЦЕЛУЮ ЧАСТЬ ОТ ДРОБНОЙ.",
+      "натуральное число": "НАТУРАЛЬНОЕ ЧИСЛО — 1, 2, 3, ... (БЕЗ ЗАПЯТОЙ).",
+      "десятичная дробь": "ДЕСЯТИЧНАЯ ДРОБЬ — ЧИСЛО С ЗАПЯТОЙ (НАПРИМЕР, 3,14)."
+    };
+
+    /* ===== tooltip (hover, always on top) ===== */
+    const tip = document.getElementById("tip");
+    const tipTitle = document.getElementById("tipTitle");
+    const tipText = document.getElementById("tipText");
+
+    let tipHideTimer = null;
+    let tipTarget = null;
+
+    function getTermKey(el){
+      const raw = (el.dataset && el.dataset.term) ? el.dataset.term
+        : (el.getAttribute && el.getAttribute("aria-label")) ? el.getAttribute("aria-label")
+        : (el.textContent || "");
+      return String(raw).toLowerCase().trim();
+    }
+
+    function setTermHover(el, on){
+      if(!el) return;
+      if(el.classList && el.classList.contains("termUnderline")){
+        const wrap = el.closest(".digitsWrap");
+        if(wrap) wrap.classList.toggle("termHover", !!on);
+      }
+    }
+
+    function showTipFor(el, pointerX=null, pointerY=null){
+      if(!el) return;
+      const key = getTermKey(el);
+      if(!key) return;
+
+      tipTarget = el;
+      tipTitle.textContent = key.toUpperCase();
+      tipText.textContent = GLOSSARY[key] || "ОПРЕДЕЛЕНИЕ НЕ НАЙДЕНО.";
+
+      tip.style.display = "block";
+      positionTip(el, pointerX, pointerY);
+      setTermHover(el, true);
+    }
+
+    function positionTip(el, pointerX=null, pointerY=null){
+      const rect = el.getBoundingClientRect();
+      const pad = 10;
+
+      const w = tip.offsetWidth;
+      const h = tip.offsetHeight;
+
+      // Prefer pointer position if available, else element-based
+      let anchorX = (pointerX != null) ? pointerX : (rect.left + rect.width/2);
+      let anchorY = (pointerY != null) ? pointerY : rect.bottom;
+
+      let x = anchorX - w/2;
+      let y = anchorY + 14;
+
+      // clamp
+      x = Math.max(pad, Math.min(window.innerWidth - w - pad, x));
+
+      // if bottom overflow -> place above
+      if(y + h + pad > window.innerHeight){
+        y = rect.top - h - 14;
+      }
+      y = Math.max(pad, Math.min(window.innerHeight - h - pad, y));
+
+      tip.style.left = x + "px";
+      tip.style.top  = y + "px";
+    }
+
+    function hideTip(){
+      if(!tipTarget) return;
+      setTermHover(tipTarget, false);
+      tipTarget = null;
+      tip.style.display = "none";
+    }
+
+    function scheduleHide(){
+      clearTimeout(tipHideTimer);
+      tipHideTimer = setTimeout(hideTip, 120);
+    }
+
+    function cancelHide(){
+      clearTimeout(tipHideTimer);
+    }
+
+    // Delegation: hover over .term or .termUnderline
+    document.addEventListener("pointerover", (e)=>{
+      const el = e.target.closest?.(".term, .termUnderline");
+      if(!el) return;
+      cancelHide();
+      showTipFor(el, e.clientX, e.clientY);
+    });
+
+    document.addEventListener("pointermove", (e)=>{
+      if(!tipTarget || tip.style.display !== "block") return;
+      // follow a little, but keep clamped
+      positionTip(tipTarget, e.clientX, e.clientY);
+    });
+
+    document.addEventListener("pointerout", (e)=>{
+      const el = e.target.closest?.(".term, .termUnderline");
+      if(!el) return;
+      scheduleHide();
+    });
+
+    window.addEventListener("scroll", ()=>{ if(tip.style.display==="block") hideTip(); }, true);
+    window.addEventListener("resize", ()=>{ if(tip.style.display==="block") hideTip(); });
+
+    /* ===== custom modals ===== */
+    const overlay = document.getElementById("overlay");
+    const rulesModal = document.getElementById("rulesModal");
+    const dictModal  = document.getElementById("dictModal");
+
+    function openModal(which){
+      overlay.classList.add("show");
+      overlay.setAttribute("aria-hidden","false");
+      rulesModal.classList.remove("show");
+      dictModal.classList.remove("show");
+      which.classList.add("show");
+    }
+    function closeModal(){
+      overlay.classList.remove("show");
+      overlay.setAttribute("aria-hidden","true");
+      rulesModal.classList.remove("show");
+      dictModal.classList.remove("show");
+    }
+
+    overlay.addEventListener("pointerdown", (e)=>{
+      if(e.target === overlay) closeModal();
+    });
+    document.addEventListener("keydown", (e)=>{
+      if(e.key === "Escape"){
+        closeModal();
+        hideTip();
+      }
+    });
+
+    /* ===== math helpers ===== */
+    const pow10 = (n) => { let x = 1n; for(let i=0;i<n;i++) x *= 10n; return x; };
+
+    function parseDec(str){
+      const parts = String(str).split(".");
+      const ip = parts[0] || "0";
+      const fp = parts[1] || "";
+      const scale = fp.length;
+      const digits = (ip.replace(/^0+(?=\d)/,"") || "0") + fp;
+      return { int: BigInt(digits || "0"), scale };
+    }
+
+    function toDigitsAndCommaPos(intVal, scale){
+      let s = intVal.toString();
+      if(scale === 0) return { digits:s, commaPos:s.length, dotStr:s };
+      if(s.length <= scale) s = "0".repeat(scale + 1 - s.length) + s;
+      const commaPos = s.length - scale;
+      const dotStr = s.slice(0, commaPos) + "." + s.slice(commaPos);
+      return { digits:s, commaPos, dotStr };
+    }
+
+    function dotToComma(s){ return String(s).replace(".", ","); }
+    function commaToDot(s){ return String(s).replace(",", "."); }
+
+    function safeNumber(str){
+      const t = commaToDot(String(str||"").trim()).replace(/\s+/g,"");
+      if(!t) return null;
+      const u = t.startsWith(".") ? ("0"+t) : t;
+      const v = Number(u);
+      return Number.isFinite(v) ? v : null;
+    }
+
+    function randInt(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+
+    function randDecimalStr({maxInt=99, minInt=0, maxFrac=2, minFrac=1, requireFrac=true}={}){
+      const ip = randInt(minInt, maxInt);
+      let fracLen = requireFrac ? randInt(minFrac, maxFrac) : randInt(0, maxFrac);
+      if(fracLen === 0) return String(ip);
+      let fp = String(randInt(0, Math.pow(10, fracLen)-1)).padStart(fracLen, "0");
+      if(requireFrac && /^0+$/.test(fp)) fp = "0".repeat(fracLen-1) + String(randInt(1,9));
+      return `${ip}.${fp}`;
+    }
+
+    function padLeft(str, n, ch=" "){
+      str = String(str);
+      if(str.length >= n) return str;
+      return ch.repeat(n - str.length) + str;
+    }
+
+    /* ===== tasks ===== */
+    function genAdd(){
+      const a = randDecimalStr({maxInt:99, maxFrac:2, minFrac:1, requireFrac:true});
+      const b = randDecimalStr({maxInt:99, maxFrac:2, minFrac:1, requireFrac:true});
+      const pa = parseDec(a), pb = parseDec(b);
+      const scale = Math.max(pa.scale, pb.scale);
+      const A = pa.int * pow10(scale - pa.scale);
+      const B = pb.int * pow10(scale - pb.scale);
+      return { mode:"add", a, b, resInt: A+B, resScale: scale };
+    }
+
+    function genSub(){
+      const a = randDecimalStr({maxInt:99, maxFrac:2, minFrac:1, requireFrac:true});
+      const b = randDecimalStr({maxInt:99, maxFrac:2, minFrac:1, requireFrac:true});
+      const pa = parseDec(a), pb = parseDec(b);
+      const scale = Math.max(pa.scale, pb.scale);
+      let A = pa.int * pow10(scale - pa.scale);
+      let B = pb.int * pow10(scale - pb.scale);
+      let Ashow = a, Bshow = b;
+      if(B > A){ [A,B] = [B,A]; [Ashow,Bshow] = [Bshow,Ashow]; }
+      return { mode:"sub", a:Ashow, b:Bshow, resInt: A-B, resScale: scale };
+    }
+
+    function genMulN(){
+      const a = randDecimalStr({maxInt:29, maxFrac:2, minFrac:1, requireFrac:true});
+      const n = Math.random() < .55 ? randInt(2, 20) : randInt(21, 99);
+      const pa = parseDec(a);
+      return { mode:"mulN", a, n, resInt: pa.int * BigInt(n), resScale: pa.scale };
+    }
+
+    function genMulD(){
+      let aScale = randInt(1,2);
+      let bScale = randInt(1,2);
+      if(aScale + bScale > 3){ if(Math.random() < .5) aScale = 1; else bScale = 1; }
+      const a = randDecimalStr({maxInt:19, maxFrac:aScale, minFrac:aScale, requireFrac:true});
+      const bMaxInt = (bScale === 2) ? 9 : 19;
+      const b = randDecimalStr({maxInt:bMaxInt, maxFrac:bScale, minFrac:bScale, requireFrac:true});
+      const pa = parseDec(a), pb = parseDec(b);
+      return { mode:"mulD", a, b, resInt: pa.int * pb.int, resScale: pa.scale + pb.scale };
+    }
+
+    function genTask(mode){
+      if(mode==="add") return genAdd();
+      if(mode==="sub") return genSub();
+      if(mode==="mulN") return genMulN();
+      if(mode==="mulD") return genMulD();
+      return genAdd();
+    }
+
+    /* ===== UI state ===== */
+    const workArea = document.getElementById("workArea");
+    const palette = document.getElementById("palette");
+    const statusBox = document.getElementById("status");
+    const miniBox = document.getElementById("miniBox");
+
+    const state = {
+      mode: "add",
+      task: null,
+      n: 0,
+      layout: null,
+      answers: new Map(),
+      disabled: new Map(),
+      selectedCommaPos: null,
+      active: { rowId: null, i: null },
+      dict: null
+    };
+
+    /* ===== palette ===== */
+    function buildPalette(){
+      palette.innerHTML = "";
+      for(let d=0; d<=9; d++){
+        const chip = document.createElement("div");
+        chip.className = "chip";
+        chip.textContent = String(d);
+        chip.draggable = true;
+        chip.addEventListener("dragstart", (e)=>{
+          e.dataTransfer.setData("text/plain", String(d));
+          e.dataTransfer.effectAllowed = "copy";
+        });
+        chip.addEventListener("click", ()=>{
+          if(!state.active.rowId || state.active.i == null) return;
+          setDigitAt(state.active.rowId, state.active.i, String(d));
+          moveFocusRight();
+          render();
+        });
+        palette.appendChild(chip);
+      }
+    }
+
+    /* ===== rendering pieces ===== */
+    function opBox(sym){
+      const d = document.createElement("div");
+      d.className = "op";
+      d.textContent = sym || "";
+      return d;
+    }
+    function opSpacer(){
+      const d = document.createElement("div");
+      d.className = "opSpacer";
+      return d;
+    }
+
+    function makeStaticLine(paddedDigits, commaPosRow, showComma=true){
+      const wrap = document.createElement("div");
+      wrap.className = "digitsWrap";
+
+      const line = document.createElement("div");
+      line.className = "digitsLine";
+
+      for(let gap=0; gap<=state.n; gap++){
+        const g = document.createElement("div");
+        g.className = "gapStatic" + ((showComma && gap===commaPosRow) ? " comma" : "");
+        line.appendChild(g);
+
+        if(gap < state.n){
+          const ch = paddedDigits[gap];
+          if(ch === " "){
+            const ghost = document.createElement("div");
+            ghost.className = "ghostCell";
+            line.appendChild(ghost);
+          }else{
+            const cell = document.createElement("div");
+            cell.className = "cellStatic";
+            cell.textContent = ch;
+            line.appendChild(cell);
+          }
+        }
+      }
+
+      wrap.appendChild(line);
+      return wrap;
+    }
+
+    function makeAnswerLine(rowId, expectedPadded, interactiveComma=false){
+      const line = document.createElement("div");
+      line.className = "digitsLine";
+
+      const disabledMask = state.disabled.get(rowId) || Array(state.n).fill(false);
+      const arr = state.answers.get(rowId) || Array(state.n).fill("");
+
+      for(let gap=0; gap<=state.n; gap++){
+        if(interactiveComma){
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "gapBtn" + ((state.selectedCommaPos === gap) ? " selected" : "");
+          b.addEventListener("click", ()=>{
+            state.selectedCommaPos = gap;
+            render();
+          });
+          line.appendChild(b);
+        }else{
+          const g = document.createElement("div");
+          g.className = "gapStatic";
+          line.appendChild(g);
+        }
+
+        if(gap < state.n){
+          if(disabledMask[gap]){
+            const ghost = document.createElement("div");
+            ghost.className = "slot disabled";
+            line.appendChild(ghost);
+            continue;
+          }
+
+          const slot = document.createElement("div");
+          slot.className = "slot";
+          slot.dataset.row = rowId;
+          slot.dataset.i = String(gap);
+          slot.textContent = arr[gap] || "";
+
+          if(state.active.rowId === rowId && state.active.i === gap){
+            slot.classList.add("active");
+          }
+
+          slot.addEventListener("click", ()=>{
+            state.active = { rowId, i: gap };
+            render();
+          });
+
+          slot.addEventListener("dragover", (e)=>{
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "copy";
+          });
+          slot.addEventListener("drop", (e)=>{
+            e.preventDefault();
+            const dig = e.dataTransfer.getData("text/plain");
+            if(/^\d$/.test(dig)){
+              setDigitAt(rowId, gap, dig);
+              state.active = { rowId, i: gap };
+              moveFocusRight();
+              render();
+            }
+          });
+
+          slot.addEventListener("dblclick", ()=>{
+            setDigitAt(rowId, gap, "");
+            state.active = { rowId, i: gap };
+            render();
+          });
+
+          line.appendChild(slot);
+        }
+      }
+      return line;
+    }
+
+    function setDigitAt(rowId, i, digit){
+      const mask = state.disabled.get(rowId);
+      if(mask && mask[i]) return;
+      const arr = state.answers.get(rowId) || Array(state.n).fill("");
+      arr[i] = digit ? String(digit) : "";
+      state.answers.set(rowId, arr);
+    }
+
+    /* ===== underline attach (hover tooltip) ===== */
+    function attachUnderline(digitsWrap, roleKey){
+      if(!roleKey) return;
+      digitsWrap.querySelectorAll(".termUnderline").forEach(x=>x.remove());
+
+      const cells = [...digitsWrap.querySelectorAll(".cellStatic")].filter(c => c.textContent.trim() !== "");
+      if(!cells.length) return;
+
+      const first = cells[0];
+      const last  = cells[cells.length - 1];
+
+      const r1 = first.getBoundingClientRect();
+      const r2 = last.getBoundingClientRect();
+      const rw = digitsWrap.getBoundingClientRect();
+
+      const left = r1.left - rw.left;
+      const width = r2.right - r1.left;
+
+      const btn = document.createElement("div");     // hover-only: не кнопка
+      btn.className = "termUnderline";
+      btn.style.left = `${left}px`;
+      btn.style.width = `${width}px`;
+      btn.dataset.term = roleKey;                   // tooltip key
+
+      digitsWrap.appendChild(btn);
+    }
+
+    /* ===== focus navigation ===== */
+    function rowOrder(){
+      if(state.layout?.type !== "mulSteps") return ["final"];
+      return [...state.layout.partials.map(p=>p.rowId), "final"];
+    }
+
+    function findFirstFocusable(){
+      const order = rowOrder();
+      for(const rid of order){
+        const mask = state.disabled.get(rid) || [];
+        const j = mask.findIndex(v=>!v);
+        if(j>=0) return { rowId: rid, i: j };
+      }
+      return { rowId:"final", i:0 };
+    }
+
+    function moveFocusRight(){
+      const {rowId, i} = state.active;
+      if(!rowId || i == null) return;
+      const mask = state.disabled.get(rowId) || [];
+      for(let k=i+1; k<state.n; k++){
+        if(!mask[k]){ state.active = {rowId, i:k}; return; }
+      }
+    }
+    function moveFocusLeft(){
+      const {rowId, i} = state.active;
+      if(!rowId || i == null) return;
+      const mask = state.disabled.get(rowId) || [];
+      for(let k=i-1; k>=0; k--){
+        if(!mask[k]){ state.active = {rowId, i:k}; return; }
+      }
+    }
+    function moveFocusUp(){
+      const order = rowOrder();
+      const idx = order.indexOf(state.active.rowId);
+      if(idx <= 0) return;
+      const target = order[idx-1];
+      const mask = state.disabled.get(target) || [];
+      if(mask[state.active.i]) return;
+      state.active = { rowId: target, i: state.active.i };
+    }
+    function moveFocusDown(){
+      const order = rowOrder();
+      const idx = order.indexOf(state.active.rowId);
+      if(idx < 0 || idx >= order.length-1) return;
+      const target = order[idx+1];
+      const mask = state.disabled.get(target) || [];
+      if(mask[state.active.i]) return;
+      state.active = { rowId: target, i: state.active.i };
+    }
+
+    /* ===== layout ===== */
+    function setDisabledAndAnswers(rowId, expectedPadded){
+      const disabledMask = Array.from(expectedPadded).map(ch => ch === " ");
+      state.disabled.set(rowId, disabledMask);
+      if(!state.answers.has(rowId) || state.answers.get(rowId).length !== state.n){
+        state.answers.set(rowId, Array(state.n).fill(""));
+      }
+    }
+
+    function prepareLayout(){
+      const t = state.task;
+
+      if(state.mode==="mulN" || state.mode==="mulD"){
+        miniBox.innerHTML = `
+          <div><span class="term" data-term="лесенка">ЛЕСЕНКА</span> — СДВИГ НА 1 <span class="term" data-term="разряд">РАЗРЯД</span>.</div>
+          <div>ПУСТЫЕ МЕСТА НЕ ЗАПОЛНЯЮТСЯ.</div>
+        `;
+      }else{
+        miniBox.innerHTML = `
+          <div><span class="term" data-term="запятая">ЗАПЯТАЯ</span> — КЛИК МЕЖДУ ЦИФРАМИ В ОТВЕТЕ.</div>
+          <div style="margin-top:10px;">
+            <span class="term" data-term="слагаемое">СЛАГАЕМОЕ</span> ·
+            <span class="term" data-term="разряд">РАЗРЯД</span>
+          </div>
+        `;
+      }
+
+      if(state.mode === "add" || state.mode==="sub"){
+        const pa = parseDec(t.a), pb = parseDec(t.b);
+        const scale = t.resScale;
+
+        const Aint = pa.int * pow10(scale - pa.scale);
+        const Bint = pb.int * pow10(scale - pb.scale);
+
+        const A = toDigitsAndCommaPos(Aint, scale);
+        const B = toDigitsAndCommaPos(Bint, scale);
+        const R = toDigitsAndCommaPos(t.resInt, t.resScale);
+
+        state.n = Math.max(A.digits.length, B.digits.length, R.digits.length);
+
+        const Apad = padLeft(A.digits, state.n, " ");
+        const Bpad = padLeft(B.digits, state.n, " ");
+        const Rpad = padLeft(R.digits, state.n, " ");
+
+        const Acomma = (state.n - A.digits.length) + A.commaPos;
+        const Bcomma = (state.n - B.digits.length) + B.commaPos;
+        const Rcomma = (state.n - R.digits.length) + R.commaPos;
+
+        const roleTop = (state.mode==="add") ? "первое слагаемое" : "уменьшаемое";
+        const roleBot = (state.mode==="add") ? "второе слагаемое" : "вычитаемое";
+
+        state.layout = {
+          type:"simple",
+          rows:[
+            {op:"", padded:Apad, comma:Acomma, showComma:true, roleKey: roleTop},
+            {op:(state.mode==="add" ? "+" : "−"), padded:Bpad, comma:Bcomma, showComma:true, roleKey: roleBot}
+          ],
+          final:{op:"=", expectedPadded:Rpad, commaExpected:Rcomma}
+        };
+
+        setDisabledAndAnswers("final", Rpad);
+        state.selectedCommaPos = null;
+      }
+
+      if(state.mode === "mulN" || state.mode === "mulD"){
+        let Aint, Bint, AScale, BScale;
+
+        if(state.mode === "mulN"){
+          const pa = parseDec(t.a);
+          Aint = pa.int; AScale = pa.scale;
+          Bint = BigInt(t.n); BScale = 0;
+        }else{
+          const pa = parseDec(t.a), pb = parseDec(t.b);
+          Aint = pa.int; AScale = pa.scale;
+          Bint = pb.int; BScale = pb.scale;
+        }
+
+        const Ashow = toDigitsAndCommaPos(Aint, AScale);
+        const Bshow = toDigitsAndCommaPos(Bint, BScale);
+        const Rshow = toDigitsAndCommaPos(t.resInt, t.resScale);
+
+        const Bdigits = Bint.toString();
+        let needed = Math.max(Ashow.digits.length, Bshow.digits.length, Rshow.digits.length);
+
+        for(let idx=0; idx<Bdigits.length; idx++){
+          const shift = idx;
+          const digitChar = Bdigits[Bdigits.length - 1 - idx];
+          const d = BigInt(digitChar);
+          const pp = (Aint * d);
+          const lenRow = pp.toString().length + shift;
+          if(lenRow > needed) needed = lenRow;
+        }
+
+        state.n = needed;
+
+        const Apad = padLeft(Ashow.digits, state.n, " ");
+        const Bpad = padLeft(Bshow.digits, state.n, " ");
+        const Rpad = padLeft(Rshow.digits, state.n, " ");
+
+        const Acomma = (state.n - Ashow.digits.length) + Ashow.commaPos;
+        const Bcomma = (state.n - Bshow.digits.length) + Bshow.commaPos;
+        const Rcomma = (state.n - Rshow.digits.length) + Rshow.commaPos;
+
+        const partials = [];
+        for(let idx=0; idx<Bdigits.length; idx++){
+          const shift = idx;
+          const digitChar = Bdigits[Bdigits.length - 1 - idx];
+          const d = BigInt(digitChar);
+
+          const pp = (Aint * d);
+          const ppDigits = pp.toString();
+
+          const leftWidth = state.n - shift;
+          const ppLeft = padLeft(ppDigits, leftWidth, " ");
+          const ppPadded = ppLeft + " ".repeat(shift);
+
+          const rowId = "p" + idx;
+          partials.push({ rowId, expectedPadded: ppPadded });
+          setDisabledAndAnswers(rowId, ppPadded);
+        }
+
+        setDisabledAndAnswers("final", Rpad);
+        state.selectedCommaPos = null;
+
+        state.layout = {
+          type:"mulSteps",
+          rows:[
+            {op:"", padded:Apad, comma:Acomma, showComma:true, roleKey: "первый множитель"},
+            {op:"×", padded:Bpad, comma:Bcomma, showComma:(BScale>0), roleKey: "второй множитель"}
+          ],
+          partials,
+          final:{op:"=", expectedPadded:Rpad, commaExpected:Rcomma}
+        };
+      }
+
+      state.active = findFirstFocusable();
+    }
+
+    function render(){
+      workArea.innerHTML = "";
+      const L = state.layout;
+
+      for(const r of L.rows){
+        const row = document.createElement("div");
+        row.className = "colRow";
+        row.appendChild(opBox(r.op));
+
+        const wrap = makeStaticLine(r.padded, r.comma, r.showComma);
+        row.appendChild(wrap);
+        workArea.appendChild(row);
+
+        attachUnderline(wrap, r.roleKey);
+      }
+
+      const line1 = document.createElement("div");
+      line1.className = "line";
+      workArea.appendChild(line1);
+
+      if(L.type === "mulSteps"){
+        for(const p of L.partials){
+          const row = document.createElement("div");
+          row.className = "colRow";
+          row.appendChild(opSpacer());
+          row.appendChild(makeAnswerLine(p.rowId, p.expectedPadded, false));
+          workArea.appendChild(row);
+        }
+        const line2 = document.createElement("div");
+        line2.className = "line";
+        workArea.appendChild(line2);
+      }
+
+      const f = document.createElement("div");
+      f.className = "colRow";
+      f.appendChild(opBox(L.final.op));
+      f.appendChild(makeAnswerLine("final", L.final.expectedPadded, true));
+      workArea.appendChild(f);
+    }
+
+    /* ===== checking ===== */
+    function checkRow(rowId, expectedPadded){
+      const arr = state.answers.get(rowId) || [];
+      const mask = state.disabled.get(rowId) || [];
+      let ok = true;
+
+      const slots = workArea.querySelectorAll(`.slot[data-row="${rowId}"]`);
+      const slotMap = new Map();
+      slots.forEach(s => slotMap.set(Number(s.dataset.i), s));
+
+      for(let i=0;i<state.n;i++){
+        if(mask[i]) continue;
+        const need = expectedPadded[i];
+        const got = (arr[i] || "").trim();
+        const good = got === need;
+
+        const slot = slotMap.get(i);
+        if(slot){
+          slot.classList.remove("ok","no");
+          slot.classList.add(good ? "ok" : "no");
+        }
+        if(!good) ok = false;
+      }
+      return ok;
+    }
+
+    function checkAll(){
+      const L = state.layout;
+
+      if(state.selectedCommaPos === null){
+        statusBox.textContent = "СНАЧАЛА ЗАПЯТАЯ";
+        statusBox.className = "status bad";
+        return;
+      }
+
+      render();
+
+      let okAll = true;
+
+      if(L.type === "mulSteps"){
+        for(const p of L.partials){
+          if(!checkRow(p.rowId, p.expectedPadded)) okAll = false;
+        }
+      }
+
+      if(!checkRow("final", L.final.expectedPadded)) okAll = false;
+      if(state.selectedCommaPos !== L.final.commaExpected) okAll = false;
+
+      if(okAll){
+        statusBox.textContent = "ВЕРНО";
+        statusBox.className = "status ok";
+      }else{
+        statusBox.textContent = "ОШИБКА";
+        statusBox.className = "status bad";
+      }
+    }
+
+    function showAnswer(){
+      const L = state.layout;
+
+      if(L.type === "mulSteps"){
+        for(const p of L.partials){
+          const exp = p.expectedPadded;
+          state.answers.set(p.rowId, Array.from(exp).map(ch => ch === " " ? "" : ch));
+        }
+      }
+
+      const expF = L.final.expectedPadded;
+      state.answers.set("final", Array.from(expF).map(ch => ch === " " ? "" : ch));
+      state.selectedCommaPos = L.final.commaExpected;
+
+      state.active = findFirstFocusable();
+      render();
+
+      statusBox.textContent = "ОТВЕТ ПОКАЗАН";
+      statusBox.className = "status";
+    }
+
+    function clearAll(){
+      for(const [rowId] of state.answers.entries()){
+        state.answers.set(rowId, Array(state.n).fill(""));
+      }
+      state.selectedCommaPos = null;
+      state.active = findFirstFocusable();
+      render();
+      statusBox.textContent = "ОЧИЩЕНО";
+      statusBox.className = "status";
+    }
+
+    function newTask(){
+      state.task = genTask(state.mode);
+      state.answers = new Map();
+      state.disabled = new Map();
+      state.selectedCommaPos = null;
+
+      prepareLayout();
+      render();
+
+      statusBox.textContent = "ЗАПОЛНИ · ПОСТАВЬ ЗАПЯТУЮ";
+      statusBox.className = "status";
+    }
+
+    /* ===== rules modal ===== */
+    const rulesTitle = document.getElementById("rulesTitle");
+    const rulesBody  = document.getElementById("rulesBody");
+
+    function rulesContent(mode){
+      if(mode==="add"){
+        return {
+          title:"ПРАВИЛА · СЛОЖЕНИЕ",
+          left:[
+            `ВЫРОВНЯЙ <span class="term" data-term="запятая">ЗАПЯТЫЕ</span>.`,
+            `СКЛАДЫВАЙ ПО <span class="term" data-term="разряд">РАЗРЯДАМ</span> СПРАВА НАЛЕВО.`,
+            `ЕСЛИ СУММА ≥ 10 — <span class="term" data-term="перенос">ПЕРЕНОС</span>.`,
+            `ЗАПЯТАЯ В ОТВЕТЕ — ПОД ЗАПЯТЫМИ.`
+          ],
+          right:[
+            `ТЕРМИНЫ: <span class="term" data-term="первое слагаемое">ПЕРВОЕ СЛАГАЕМОЕ</span>, <span class="term" data-term="второе слагаемое">ВТОРОЕ СЛАГАЕМОЕ</span>.`
+          ]
+        };
+      }
+      if(mode==="sub"){
+        return {
+          title:"ПРАВИЛА · ВЫЧИТАНИЕ",
+          left:[
+            `ВЫРОВНЯЙ <span class="term" data-term="запятая">ЗАПЯТЫЕ</span>.`,
+            `ВЫЧИТАЙ ПО <span class="term" data-term="разряд">РАЗРЯДАМ</span> СПРАВА НАЛЕВО.`,
+            `ЕСЛИ НЕ ХВАТАЕТ — ЗАЙМИ 1 ИЗ ЛЕВОГО РАЗРЯДА.`,
+            `ЗАПЯТАЯ В ОТВЕТЕ — ПОД ЗАПЯТЫМИ.`
+          ],
+          right:[
+            `ТЕРМИНЫ: <span class="term" data-term="уменьшаемое">УМЕНЬШАЕМОЕ</span>, <span class="term" data-term="вычитаемое">ВЫЧИТАЕМОЕ</span>.`
+          ]
+        };
+      }
+      if(mode==="mulN"){
+        return {
+          title:"ПРАВИЛА · УМНОЖЕНИЕ НА НАТУРАЛЬНОЕ ЧИСЛО",
+          left:[
+            `УМНОЖАЙ КАК ЦЕЛЫЕ.`,
+            `СДЕЛАЙ <span class="term" data-term="лесенка">ЛЕСЕНКУ</span> ПО <span class="term" data-term="разряд">РАЗРЯДАМ</span>.`,
+            `СЛОЖИ ЧАСТИЧНЫЕ ПРОИЗВЕДЕНИЯ.`,
+            `ЗАПЯТАЯ В ОТВЕТЕ: СТОЛЬКО ЖЕ ЗНАКОВ, СКОЛЬКО БЫЛО В ДРОБИ.`
+          ],
+          right:[
+            `ТЕРМИНЫ: <span class="term" data-term="первый множитель">ПЕРВЫЙ МНОЖИТЕЛЬ</span>, <span class="term" data-term="второй множитель">ВТОРОЙ МНОЖИТЕЛЬ</span>.`
+          ]
+        };
+      }
+      return {
+        title:"ПРАВИЛА · УМНОЖЕНИЕ НА ДЕСЯТИЧНУЮ ДРОБЬ",
+        left:[
+          `УМНОЖАЙ КАК ЦЕЛЫЕ.`,
+          `ПЕРВЫЙ <span class="term" data-term="множитель">МНОЖИТЕЛЬ</span> × КАЖДЫЙ РАЗРЯД ВТОРОГО.`,
+          `СДВИГ НА 1 <span class="term" data-term="разряд">РАЗРЯД</span> (“<span class="term" data-term="лесенка">ЛЕСЕНКА</span>”).`,
+          `СЛОЖИ ЧАСТИЧНЫЕ ПРОИЗВЕДЕНИЯ.`,
+          `ЗАПЯТАЯ В ОТВЕТЕ = СУММА ЗНАКОВ ПОСЛЕ ЗАПЯТОЙ.`
+        ],
+        right:[
+          `ТЕРМИНЫ: <span class="term" data-term="первый множитель">ПЕРВЫЙ МНОЖИТЕЛЬ</span>, <span class="term" data-term="второй множитель">ВТОРОЙ МНОЖИТЕЛЬ</span>.`
+        ]
+      };
+    }
+
+    function openRules(){
+      const c = rulesContent(state.mode);
+      rulesTitle.textContent = c.title;
+      rulesBody.innerHTML = `
+        <div class="mGrid">
+          <div class="mCard">
+            <h4>ШАГИ</h4>
+            <ul class="mList">${c.left.map(x=>`<li>${x}</li>`).join("")}</ul>
+          </div>
+          <div class="mCard">
+            <h4>ТЕРМИНЫ</h4>
+            <ul class="mList">${c.right.map(x=>`<li>${x}</li>`).join("")}</ul>
+          </div>
+        </div>
+      `;
+      openModal(rulesModal);
+    }
+
+    document.getElementById("closeRules").addEventListener("click", closeModal);
+    document.getElementById("copyRules").addEventListener("click", async ()=>{
+      try{ await navigator.clipboard.writeText(rulesBody.innerText || ""); }catch{}
+    });
+
+    /* ===== dictation ===== */
+    const dictArea = document.getElementById("dictArea");
+    const dictStatus = document.getElementById("dictStatus");
+
+    function dictExprAndAns(t){
+      if(t.mode==="add"){
+        const pa = parseDec(t.a), pb = parseDec(t.b);
+        const A = Number(pa.int) / Math.pow(10, pa.scale);
+        const B = Number(pb.int) / Math.pow(10, pb.scale);
+        return { expr: `${dotToComma(t.a)} + ${dotToComma(t.b)} =`, ans: A+B };
+      }
+      if(t.mode==="sub"){
+        const pa = parseDec(t.a), pb = parseDec(t.b);
+        const A = Number(pa.int) / Math.pow(10, pa.scale);
+        const B = Number(pb.int) / Math.pow(10, pb.scale);
+        return { expr: `${dotToComma(t.a)} − ${dotToComma(t.b)} =`, ans: A-B };
+      }
+      if(t.mode==="mulN"){
+        const pa = parseDec(t.a);
+        const A = Number(pa.int) / Math.pow(10, pa.scale);
+        return { expr: `${dotToComma(t.a)} × ${t.n} =`, ans: A*t.n };
+      }
+      const pa = parseDec(t.a), pb = parseDec(t.b);
+      const A = Number(pa.int) / Math.pow(10, pa.scale);
+      const B = Number(pb.int) / Math.pow(10, pb.scale);
+      return { expr: `${dotToComma(t.a)} × ${dotToComma(t.b)} =`, ans: A*B };
+    }
+
+    function buildDict(){
+      dictArea.innerHTML = "";
+      dictStatus.textContent = "ВПИШИ ОТВЕТЫ · ПРОВЕРЬ";
+      dictStatus.className = "status";
+
+      const items = [];
+      const seen = new Set();
+
+      while(items.length < 5){
+        const t = genTask(state.mode);
+        const x = dictExprAndAns(t);
+        if(seen.has(x.expr)) continue;
+        seen.add(x.expr);
+        items.push(x);
+      }
+      state.dict = items;
+
+      items.forEach((it, idx)=>{
+        const row = document.createElement("div");
+        row.className = "dItem";
+
+        const left = document.createElement("div");
+        left.innerHTML = `<div class="expr">${idx+1}) ${it.expr}</div>`;
+        row.appendChild(left);
+
+        const right = document.createElement("div");
+        const inp = document.createElement("input");
+        inp.className = "ans";
+        inp.placeholder = "ОТВЕТ";
+        right.appendChild(inp);
+
+        const mark = document.createElement("span");
+        mark.className = "mark";
+        mark.textContent = "—";
+        right.appendChild(mark);
+
+        row.appendChild(right);
+        dictArea.appendChild(row);
+      });
+    }
+
+    function checkDict(){
+      const rows = dictArea.querySelectorAll(".dItem");
+      let ok = 0;
+      rows.forEach((row, idx)=>{
+        const inp = row.querySelector(".ans");
+        const mark = row.querySelector(".mark");
+        const got = safeNumber(inp.value);
+        const exp = state.dict[idx].ans;
+        const good = (got !== null) && (Math.abs(got - exp) < 1e-9);
+        if(good){
+          ok++;
+          mark.className = "mark ok";
+          mark.textContent = "ВЕРНО ✅";
+        }else{
+          const nice = (Math.round(exp*1000000)/1000000).toString().replace(".", ",");
+          mark.className = "mark no";
+          mark.textContent = "НЕВЕРНО ❌ ("+nice+")";
+        }
+      });
+      dictStatus.textContent = ok===5 ? "5/5 ✅" : `${ok}/5`;
+      dictStatus.className = ok===5 ? "status ok" : "status";
+    }
+
+    document.getElementById("closeDict").addEventListener("click", closeModal);
+    document.getElementById("dictNewBtn").addEventListener("click", buildDict);
+    document.getElementById("dictCheckBtn").addEventListener("click", checkDict);
+
+    /* ===== buttons ===== */
+    document.getElementById("newBtn").addEventListener("click", newTask);
+    document.getElementById("checkBtn").addEventListener("click", checkAll);
+    document.getElementById("answerBtn").addEventListener("click", showAnswer);
+    document.getElementById("clearBtn").addEventListener("click", clearAll);
+    document.getElementById("rulesBtn").addEventListener("click", openRules);
+
+    document.getElementById("dictBtn").addEventListener("click", ()=>{
+      buildDict();
+      openModal(dictModal);
+    });
+
+    /* ===== mode tabs ===== */
+    document.querySelectorAll(".opTab").forEach(btn=>{
+      btn.addEventListener("click", ()=>{
+        document.querySelectorAll(".opTab").forEach(b=>b.setAttribute("aria-selected","false"));
+        btn.setAttribute("aria-selected","true");
+        state.mode = btn.dataset.mode;
+        newTask();
+      });
+    });
+
+    /* ===== keyboard ===== */
+    document.addEventListener("keydown", (e)=>{
+      if(overlay.classList.contains("show")) return; // когда модалка открыта — не мешаем
+      if(!state.active.rowId || state.active.i == null) return;
+
+      if(/^\d$/.test(e.key)){
+        setDigitAt(state.active.rowId, state.active.i, e.key);
+        moveFocusRight();
+        render();
+        return;
+      }
+      if(e.key === "Backspace"){
+        setDigitAt(state.active.rowId, state.active.i, "");
+        render();
+        return;
+      }
+      if(e.key === "ArrowLeft"){ moveFocusLeft(); render(); return; }
+      if(e.key === "ArrowRight"){ moveFocusRight(); render(); return; }
+      if(e.key === "ArrowUp"){ moveFocusUp(); render(); return; }
+      if(e.key === "ArrowDown"){ moveFocusDown(); render(); return; }
+    });
+
+    /* ===== init ===== */
+    buildPalette();
+    newTask();
+  </script>
+</body>
+</html>
